@@ -1,0 +1,55 @@
+# Say Sooner
+
+> Offline single-switch phrase selection and speech. The browser builds an unequal-cost binary prefix tree from phrase weights and estimates how long each phrase takes to select.
+
+## Entry points
+
+- index.html — Open directly from disk or serve the directory with any static web server.
+- engine.js — ES module exporting buildOptimalTree, pathTo, expectedTime, buildGrid, gridTime, gridExpectedTime, linearTime, treeToJSON, treeFromJSON and defaultPhrases.
+- README.md — Screens, operation, algorithm and verification.
+
+## Browser API
+
+Wait until `window.SaySooner` exists. The same API is available from disk and on a static host.
+
+- `buildTree(items, { dwell, react }?) => { dwell, react, root }`
+- `pathTo(tree, id) => { path: ("press" | "wait")[], time: number } | null`
+- `expectedTime(tree, { dwell, react }?) => number`
+- `treeToJSON(tree) => string`
+- `treeFromJSON(jsonString) => tree`
+
+Items are `{ id: string | number, text: string, weight: number }`. Supply 0–60 items with unique IDs and positive finite weights. Numeric IDs must be finite. Numeric and string IDs are distinct. Times are in seconds. Dwell and react default to 1 and 0.6 respectively and must be positive and finite. A timing override on expectedTime evaluates the existing tree. Use buildTree again to optimize for new timing.
+
+Tree node types
+
+- Empty root — null
+- Leaf — `{ type: "leaf", id, text, weight }`
+- Branch — `{ type: "branch", press: TreeNode, wait: TreeNode }`
+
+Example
+
+```js
+const { buildTree, pathTo, expectedTime, treeToJSON } = window.SaySooner;
+const tree = buildTree([
+  { id: "y", text: "Yes", weight: 8 },
+  { id: "n", text: "No", weight: 3 }
+], { dwell: 1, react: 0.6 });
+
+pathTo(tree, "y");       // { path: ["press"], time: 0.6 }
+expectedTime(tree);      // about 0.709 seconds
+treeToJSON(tree);       // version 1 JSON string
+```
+
+## URL fragment import
+
+Construct a fragment with `"#phrases=" + encodeURIComponent(JSON.stringify(items))` and append it to the page URL. A JSON array of non-empty strings is also supported. String entries get a generated ID and weight 1. Object entries use the API item schema and must have non-empty text; a missing id is generated and a missing weight becomes 1. A valid import replaces the device’s current phrase list, uses the current timing, and clears the `phrases` fragment parameter. An invalid import leaves the current list in place.
+
+```text
+index.html#phrases=%5B%22Yes%22%2C%22No%22%5D
+```
+
+## Tree interchange
+
+The version 1 payload is `{ version: 1, dwell: number, react: number, leaves: [{ id, text, weight, path, time }] }`. Paths must be distinct, prefix-free and complete. Every internal node has two children. Each time is exactly `pressCount * react + waitCount * dwell`. Use treeToJSON to produce compatible values. An empty array represents an empty tree. A single leaf has an empty path and zero selection time.
+
+Settings → Tree data accepts a pasted payload or a local JSON file and loads it on request. Import restores paths and timing. Phrase edits, speech frequency updates and timing changes rebuild the tree. The app keeps successful imports and settings in browser storage where available. The browser API has no side effects on the app's phrase list.

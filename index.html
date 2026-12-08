@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" data-theme="b">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f3f5fb">
+  <title>Say Sooner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 7v4M5 17v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><circle cx="12" cy="4.5" r="2.5"/><circle cx="5" cy="19.5" r="2.5"/><circle cx="19" cy="19.5" r="2.5"/></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24"><path d="M3.5 9h4L13 5v14l-5.5-4h-4zM16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-race" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9"/><path d="M9 4v4m8 2v4m-6 2v4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-switch" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="4"/><rect x="7.5" y="9" width="7" height="6" rx="2"/><path d="M17.5 12h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10" width="13" height="10" rx="2"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3M12 14.5v1.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16m5-16v16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <button class="wordmark" type="button" data-page="speak" aria-label="Speak home">
+        <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg></span>
+        <span>Say Sooner</span>
+      </button>
+      <nav class="site-nav" aria-label="Main">
+        <button type="button" data-page="speak" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-speak"/></svg>Speak</button>
+        <button type="button" data-page="race"><svg class="icon" aria-hidden="true"><use href="#i-race"/></svg>Race</button>
+        <button type="button" data-page="phrases"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>My phrases</button>
+        <button type="button" data-page="how"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>How it works</button>
+        <button type="button" data-page="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Settings</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell" tabindex="-1">
+    <p id="app-message" class="notice" role="status" hidden></p>
+    <p id="storage-message" class="notice" role="status" hidden></p>
+    <noscript><p class="notice">Turn on JavaScript to use the switch and build the phrase tree.</p></noscript>
+
+    <section id="page-speak" aria-labelledby="heading-speak">
+      <div class="page-heading">
+        <h1 id="heading-speak" tabindex="-1">Choose a phrase</h1>
+        <p id="speak-intro">Press once to start scanning. Then press when your phrase is highlighted.</p>
+      </div>
+
+      <div class="choice-card" id="choice-card" data-mode="ready">
+        <div class="choice-top">
+          <span class="choice-label"><span class="signal-dot"></span><span id="choice-label">Current choice</span></span>
+          <span class="choice-state" id="choice-state">Ready to scan</span>
+        </div>
+        <div class="choice-content" id="choice-content">
+          <p class="choice-text" id="choice-text">I need help</p>
+          <ul id="choice-list" class="choice-list" hidden></ul>
+        </div>
+        <p class="choice-detail" id="choice-detail">Preview from your phrase tree</p>
+        <svg class="choice-art" viewBox="0 0 400 220" aria-hidden="true">
+          <path class="art-faint" d="M32 110h63q18 0 18-18V57q0-18 18-18h73m-91 71v52q0 18 18 18h73m0-141h43q18 0 18-18v-8h69m-130 26h43q18 0 18 18v17q0 18 18 18h65m-144 88h43q18 0 18-18v-16q0-18 18-18h65m-144 52h43q18 0 18 18v8h69"/>
+          <path class="art-bright" d="M32 110h63q18 0 18-18V57q0-18 18-18h73m0 0h43q18 0 18 18v17q0 18 18 18h65"/>
+          <circle class="art-ring" cx="348" cy="92" r="25"/><circle class="art-ring" cx="348" cy="92" r="17"/>
+          <circle class="art-node" cx="32" cy="110" r="7"/><circle class="art-node" cx="204" cy="39" r="7"/><circle class="art-node muted-node" cx="204" cy="180" r="7"/>
+          <circle class="art-node muted-node" cx="334" cy="13" r="5"/><circle class="art-node" cx="348" cy="92" r="8"/><circle class="art-node muted-node" cx="348" cy="128" r="5"/><circle class="art-node muted-node" cx="334" cy="206" r="5"/>
+        </svg>
+        <div id="dwell-track" class="dwell-track" hidden><span></span></div>
+      </div>
+      <p id="scan-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+      <section class="time-card panel" aria-labelledby="time-heading">
+        <div class="time-description">
+          <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+          <div><h2 id="time-heading">Time to say this</h2><p id="time-caption">Estimated selection time</p></div>
+        </div>
+        <div class="time-values">
+          <div class="time-value"><span id="speak-grid-label">Used-first grid</span><strong id="speak-grid-time">6.2 s</strong></div>
+          <svg class="icon compare-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <div class="time-value tree-value"><span>Tree</span><strong id="speak-tree-time">3.2 s</strong></div>
+          <span id="time-difference" class="result-chip">3.0 s faster</span>
+        </div>
+      </section>
+
+      <section class="switch-card" aria-label="Single switch controls">
+        <button class="button primary switch-button" id="switch-button" type="button" aria-describedby="switch-help">
+          <svg class="icon" aria-hidden="true"><use href="#i-switch"/></svg><span id="switch-label">Start scanning</span>
+        </button>
+        <div class="switch-instructions" id="switch-help">
+          <strong>One switch is all you need.</strong>
+          <div class="switch-keys">Press <kbd>Space</kbd> <span>or</span> <kbd>Enter</kbd><span class="key-divider"></span> Tap anywhere</div>
+        </div>
+        <button class="button quiet stop-scan" id="stop-scan" type="button" hidden>Stop scan <kbd>Esc</kbd></button>
+      </section>
+      <p id="speech-message" class="notice" role="status" hidden></p>
+    </section>
+
+    <section id="page-race" aria-labelledby="heading-race" hidden>
+      <div class="page-heading">
+        <h1 id="heading-race" tabindex="-1">Race the scans</h1>
+        <p>Watch a row-and-column grid and the phrase tree select the same phrase.</p>
+      </div>
+      <div class="race-controls panel">
+        <label class="field race-target" for="race-target"><span>Target phrase</span><select id="race-target"></select></label>
+        <label class="field race-order" for="grid-order"><span>Grid order</span><select id="grid-order"><option value="weight">Most used first</option><option value="text">A to Z</option></select></label>
+        <button class="button primary play-button" id="race-play" type="button"><svg class="icon" aria-hidden="true"><use id="race-play-icon" href="#i-play"/></svg><span id="race-play-label">Play race</span></button>
+      </div>
+      <div class="race-lanes">
+        <section class="race-lane panel" aria-labelledby="grid-heading">
+          <div class="lane-head">
+            <div class="lane-title"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></span><div><h2 id="grid-heading">Grid scan</h2><p id="grid-subtitle">Row → column · most used first</p></div></div>
+            <div class="lane-clock" aria-hidden="true"><span id="grid-clock">0.0</span> <small>s</small></div>
+          </div>
+          <div class="lane-progress" aria-hidden="true"><span id="grid-progress"></span></div>
+          <p class="lane-status" id="grid-status"><span class="status-dot"></span><span id="grid-state">Ready to scan rows</span></p>
+          <div id="race-grid" class="race-grid" aria-label="Phrase grid"></div>
+          <div class="lane-footer"><span>Estimated selection time</span><strong id="grid-finish">—</strong></div>
+        </section>
+        <section class="race-lane tree-lane panel" aria-labelledby="tree-heading">
+          <div class="lane-head">
+            <div class="lane-title"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg></span><div><h2 id="tree-heading">Tree scan</h2><p>Press → upper · Wait → lower</p></div></div>
+            <div class="lane-clock" aria-hidden="true"><span id="tree-clock">0.0</span> <small>s</small></div>
+          </div>
+          <div class="lane-progress" aria-hidden="true"><span id="tree-progress"></span></div>
+          <p class="lane-status" id="tree-status"><span class="status-dot"></span><span id="tree-state">Ready at the root</span></p>
+          <div class="race-tree" id="race-tree"></div>
+          <div class="race-route" id="race-route">
+            <h3>Steps to the target</h3>
+            <ol id="race-steps" aria-label="Tree actions in order"></ol>
+          </div>
+          <div class="lane-footer"><span>Estimated selection time</span><strong id="tree-finish">—</strong></div>
+        </section>
+      </div>
+      <p class="race-summary" id="race-summary" role="status"></p>
+    </section>
+
+    <section id="page-phrases" aria-labelledby="heading-phrases" hidden>
+      <div class="page-heading">
+        <h1 id="heading-phrases" tabindex="-1">My phrases</h1>
+        <p>Starts with 36 example phrases and example frequencies. Edit what you say. Each time speech starts, that phrase’s frequency goes up by one.</p>
+      </div>
+      <section class="panel averages" aria-labelledby="average-heading">
+        <div class="time-description"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><h2 id="average-heading">Expected time</h2><p>Weighted by phrase frequency</p></div></div>
+        <div class="time-values average-values">
+          <div class="time-value tree-value"><span>Tree</span><strong id="average-tree">—</strong></div>
+          <div class="time-value"><span>Used-first grid</span><strong id="average-grid">—</strong></div>
+          <div class="time-value"><span>A–Z grid</span><strong id="average-grid-az">—</strong></div>
+          <div class="time-value"><span>One at a time</span><strong id="average-linear">—</strong></div>
+        </div>
+      </section>
+      <section class="panel phrase-editor" aria-label="Phrase editor">
+        <form id="add-form" class="add-form">
+          <label class="field grow"><span>New phrase</span><input id="new-phrase" type="text" placeholder="Type a phrase" required></label>
+          <label class="field weight-field"><span>Frequency</span><input id="new-weight" type="number" value="1" step="any" required></label>
+          <button class="button primary" id="add-button" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add phrase</button>
+        </form>
+        <div class="editor-heading"><h2>Phrase list</h2><span id="phrase-total"></span></div>
+        <p id="editor-message" class="editor-message" role="status"></p>
+        <div id="phrase-rows"></div>
+      </section>
+    </section>
+
+    <section id="page-how" aria-labelledby="heading-how" hidden>
+      <div class="page-heading">
+        <h1 id="heading-how" tabindex="-1">How it works</h1>
+        <p>Every phrase is a leaf. Each press or wait takes you one branch closer.</p>
+      </div>
+      <div class="panel diagram-panel">
+        <div class="diagram-controls">
+          <label class="field grow" for="diagram-target"><span>Show path to</span><select id="diagram-target"></select></label>
+          <div class="diagram-legend" aria-label="Branch costs"><span class="legend-press" id="legend-press"></span><span class="legend-wait" id="legend-wait"></span></div>
+        </div>
+        <div id="diagram-scroll" class="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable phrase tree">
+          <svg id="diagram" role="img" aria-labelledby="diagram-title" xmlns="http://www.w3.org/2000/svg"><title id="diagram-title">Phrase tree</title></svg>
+        </div>
+        <p id="diagram-empty" hidden>Add a phrase to see a tree.</p>
+        <ol id="path-steps" class="path-steps" aria-label="Actions in order"></ol>
+        <p id="path-summary" class="subtle" role="status"></p>
+      </div>
+      <div class="explanation-grid">
+        <article class="panel content-card">
+          <h2>A Huffman idea with unequal costs</h2>
+          <p>Huffman coding gives frequent items shorter binary codes when both actions cost the same. Here a press takes the estimated reaction time, while a wait costs the full dwell time. This is an unequal-cost binary prefix code.</p>
+          <p>The engine uses frequency weights and finds the lowest expected time on its integer timing grid. It rounds unsupported timing ratios for the search and uses your actual seconds for the displayed times.</p>
+        </article>
+        <article class="panel content-card">
+          <h2>Research</h2>
+          <p>Roark, de Villiers, Gibbons and Fried-Oken (2010). <cite>Scanning methods and language modeling for binary switch typing.</cite> NAACL HLT Workshop on Speech and Language Processing for Assistive Technologies, pp. 28–36. ACL Anthology W10-1304.</p>
+          <p>Roark, Beckley, Gibbons and Fried-Oken (2013). <cite>Huffman scanning: using language models within fixed-grid keyboard emulation.</cite> PMID 24244070.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="page-settings" aria-labelledby="heading-settings" hidden>
+      <div class="page-heading">
+        <h1 id="heading-settings" tabindex="-1">Settings</h1>
+        <p>Set a comfortable scanning pace, voice and appearance.</p>
+      </div>
+      <div class="settings-grid">
+        <section class="panel content-card" aria-labelledby="timing-heading">
+          <h2 id="timing-heading">Switch timing</h2>
+          <div class="field-pair">
+            <label class="field"><span>Dwell (seconds)</span><input id="setting-dwell" type="number" step="any" required></label>
+            <label class="field"><span>Reaction (seconds)</span><input id="setting-react" type="number" step="any" required></label>
+          </div>
+          <p>Dwell is how long the upper choice stays active. Reaction is the estimated time to press in the comparison. You can press at any time during the dwell window.</p>
+        </section>
+        <section class="panel content-card" aria-labelledby="voice-heading">
+          <h2 id="voice-heading">Voice</h2>
+          <label class="field"><span>On-device voice</span><select id="setting-voice"></select></label>
+          <p id="voice-info">Looking for on-device voices…</p>
+          <label class="field rate-field"><span>Speech rate <output id="rate-value" for="setting-rate">1.0×</output></span><input id="setting-rate" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+          <button class="button secondary" id="voice-preview" type="button"><svg class="icon" aria-hidden="true"><use href="#i-speak"/></svg>Preview voice</button>
+          <p id="voice-message" class="editor-message" role="status"></p>
+        </section>
+      </div>
+      <section class="panel content-card appearance" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Appearance</h2>
+        <fieldset class="theme-fieldset">
+          <legend>Color theme</legend>
+          <div class="theme-options">
+            <label class="theme-option"><input type="radio" name="theme" value="a"><span class="theme-option-body"><i class="swatch swatch-a"></i><strong>Indigo</strong><span>Cool light</span></span></label>
+            <label class="theme-option"><input type="radio" name="theme" value="b"><span class="theme-option-body"><i class="swatch swatch-b"></i><strong>Forest</strong><span>Soft green</span></span></label>
+            <label class="theme-option"><input type="radio" name="theme" value="c"><span class="theme-option-body"><i class="swatch swatch-c"></i><strong>Ember</strong><span>Dark rose</span></span></label>
+          </div>
+        </fieldset>
+        <div class="access-controls">
+          <label class="check-option"><input id="setting-large" type="checkbox"> Larger text</label>
+          <label class="check-option"><input id="setting-contrast" type="checkbox"> High contrast</label>
+        </div>
+      </section>
+      <section class="panel content-card" aria-labelledby="data-heading">
+        <h2 id="data-heading">Tree data</h2>
+        <p>Export phrases, frequencies, timing and paths as JSON. Loading a tree replaces your current phrases and switch timing.</p>
+        <div class="button-row">
+          <button class="button secondary" id="export-tree" type="button">Export tree JSON</button>
+          <button class="button secondary" id="pick-tree" type="button">Choose JSON file</button>
+          <input id="tree-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <label class="field json-field"><span>Tree JSON</span><textarea id="tree-json" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste exported JSON here"></textarea></label>
+        <button class="button primary" id="import-tree" type="button">Load tree</button>
+        <p id="data-message" class="editor-message" role="status"></p>
+      </section>
+      <section id="about" class="panel content-card" aria-labelledby="about-heading">
+        <h2 id="about-heading" tabindex="-1">About</h2>
+        <p>This is a communication prototype, not a medical device.</p>
+        <p>Free to use, with no sign-up. Phrases and settings stay on this device. Speech uses on-device voices only.</p>
+        <a href="llms.txt">Browser API and data format</a>
+      </section>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <p><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Free. No sign-up. Phrases stay on this device and are never sent anywhere.</span></p>
+    <button type="button" id="about-link">About <span aria-hidden="true">↗</span></button>
+  </footer>
+</body>
+</html>
