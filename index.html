@@ -54,13 +54,19 @@
     <section id="page-speak" aria-labelledby="heading-speak">
       <div class="page-heading">
         <h1 id="heading-speak" tabindex="-1">Choose a phrase</h1>
-        <p id="speak-intro">Press once to start scanning. Then press when your phrase is highlighted.</p>
+        <p id="speak-intro">Press when your phrase is highlighted.</p>
       </div>
 
       <div class="choice-card" id="choice-card" data-mode="ready">
         <div class="choice-top">
-          <span class="choice-label"><span class="signal-dot"></span><span id="choice-label">Current choice</span></span>
+          <span class="choice-label"><span class="signal-dot"></span><span id="choice-label">Phrase preview</span></span>
           <span class="choice-state" id="choice-state">Ready to scan</span>
+        </div>
+        <div class="choice-guidance" id="scan-guidance" hidden>
+          <p id="choice-press">Press if your phrase is here</p>
+          <p class="choice-detail" id="choice-wait"></p>
+          <p class="dwell-label">Time left to press</p>
+          <div id="dwell-track" class="dwell-track" aria-hidden="true"><span></span></div>
         </div>
         <div class="choice-content" id="choice-content">
           <p class="choice-text" id="choice-text">I need help</p>
@@ -74,9 +80,19 @@
           <circle class="art-node" cx="32" cy="110" r="7"/><circle class="art-node" cx="204" cy="39" r="7"/><circle class="art-node muted-node" cx="204" cy="180" r="7"/>
           <circle class="art-node muted-node" cx="334" cy="13" r="5"/><circle class="art-node" cx="348" cy="92" r="8"/><circle class="art-node muted-node" cx="348" cy="128" r="5"/><circle class="art-node muted-node" cx="334" cy="206" r="5"/>
         </svg>
-        <div id="dwell-track" class="dwell-track" hidden><span></span></div>
       </div>
       <p id="scan-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+      <section class="switch-card" aria-label="Single switch controls">
+        <div class="switch-action">
+          <button class="button primary switch-button" id="switch-button" type="button" aria-describedby="switch-help">
+            <svg class="icon" aria-hidden="true"><use href="#i-switch"/></svg><span id="switch-label">Start scanning</span>
+          </button>
+          <p id="switch-start-hint" class="switch-start-hint">Press once to start scanning</p>
+        </div>
+        <div class="switch-keys" id="switch-help">Press <kbd>Space</kbd> <span>or</span> <kbd>Enter</kbd><span class="key-divider"></span> Tap anywhere</div>
+        <button class="button quiet stop-scan" id="stop-scan" type="button" hidden>Stop scan <kbd>Esc</kbd></button>
+      </section>
 
       <section class="time-card panel" aria-labelledby="time-heading">
         <div class="time-description">
@@ -84,23 +100,13 @@
           <div><h2 id="time-heading">Time to say this</h2><p id="time-caption">Estimated selection time</p></div>
         </div>
         <div class="time-values">
-          <div class="time-value"><span id="speak-grid-label">Used-first grid</span><strong id="speak-grid-time">6.2 s</strong></div>
+          <div class="time-value"><span>Grid scan <small id="speak-grid-order">most used first</small></span><strong id="speak-grid-time">4.2 s</strong></div>
           <svg class="icon compare-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
-          <div class="time-value tree-value"><span>Tree</span><strong id="speak-tree-time">3.2 s</strong></div>
-          <span id="time-difference" class="result-chip">3.0 s faster</span>
+          <div class="time-value tree-value"><span>Phrase tree</span><strong id="speak-tree-time">3.2 s</strong></div>
+          <span id="time-difference" class="result-chip">1.0 s faster</span>
         </div>
       </section>
 
-      <section class="switch-card" aria-label="Single switch controls">
-        <button class="button primary switch-button" id="switch-button" type="button" aria-describedby="switch-help">
-          <svg class="icon" aria-hidden="true"><use href="#i-switch"/></svg><span id="switch-label">Start scanning</span>
-        </button>
-        <div class="switch-instructions" id="switch-help">
-          <strong>One switch is all you need.</strong>
-          <div class="switch-keys">Press <kbd>Space</kbd> <span>or</span> <kbd>Enter</kbd><span class="key-divider"></span> Tap anywhere</div>
-        </div>
-        <button class="button quiet stop-scan" id="stop-scan" type="button" hidden>Stop scan <kbd>Esc</kbd></button>
-      </section>
       <p id="speech-message" class="notice" role="status" hidden></p>
     </section>
 
@@ -114,6 +120,7 @@
         <label class="field race-order" for="grid-order"><span>Grid order</span><select id="grid-order"><option value="weight">Most used first</option><option value="text">A to Z</option></select></label>
         <button class="button primary play-button" id="race-play" type="button"><svg class="icon" aria-hidden="true"><use id="race-play-icon" href="#i-play"/></svg><span id="race-play-label">Play race</span></button>
       </div>
+      <p class="race-summary" id="race-summary" role="status"></p>
       <div class="race-lanes">
         <section class="race-lane panel" aria-labelledby="grid-heading">
           <div class="lane-head">
@@ -127,7 +134,7 @@
         </section>
         <section class="race-lane tree-lane panel" aria-labelledby="tree-heading">
           <div class="lane-head">
-            <div class="lane-title"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg></span><div><h2 id="tree-heading">Tree scan</h2><p>Press → upper · Wait → lower</p></div></div>
+            <div class="lane-title"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg></span><div><h2 id="tree-heading">Phrase tree</h2><p>Press → upper · Wait → lower</p></div></div>
             <div class="lane-clock" aria-hidden="true"><span id="tree-clock">0.0</span> <small>s</small></div>
           </div>
           <div class="lane-progress" aria-hidden="true"><span id="tree-progress"></span></div>
@@ -140,7 +147,6 @@
           <div class="lane-footer"><span>Estimated selection time</span><strong id="tree-finish">—</strong></div>
         </section>
       </div>
-      <p class="race-summary" id="race-summary" role="status"></p>
     </section>
 
     <section id="page-phrases" aria-labelledby="heading-phrases" hidden>
@@ -151,9 +157,9 @@
       <section class="panel averages" aria-labelledby="average-heading">
         <div class="time-description"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><h2 id="average-heading">Expected time</h2><p>Weighted by phrase frequency</p></div></div>
         <div class="time-values average-values">
-          <div class="time-value tree-value"><span>Tree</span><strong id="average-tree">—</strong></div>
-          <div class="time-value"><span>Used-first grid</span><strong id="average-grid">—</strong></div>
-          <div class="time-value"><span>A–Z grid</span><strong id="average-grid-az">—</strong></div>
+          <div class="time-value tree-value"><span>Phrase tree</span><strong id="average-tree">—</strong></div>
+          <div class="time-value"><span>Grid scan <small>most used first</small></span><strong id="average-grid">—</strong></div>
+          <div class="time-value"><span>Grid scan <small>A to Z</small></span><strong id="average-grid-az">—</strong></div>
           <div class="time-value"><span>One at a time</span><strong id="average-linear">—</strong></div>
         </div>
       </section>
@@ -179,12 +185,12 @@
           <label class="field grow" for="diagram-target"><span>Show path to</span><select id="diagram-target"></select></label>
           <div class="diagram-legend" aria-label="Branch costs"><span class="legend-press" id="legend-press"></span><span class="legend-wait" id="legend-wait"></span></div>
         </div>
+        <ol id="path-steps" class="path-steps" aria-label="Actions in order"></ol>
+        <p id="path-summary" class="subtle" role="status"></p>
         <div id="diagram-scroll" class="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable phrase tree">
           <svg id="diagram" role="img" aria-labelledby="diagram-title" xmlns="http://www.w3.org/2000/svg"><title id="diagram-title">Phrase tree</title></svg>
         </div>
         <p id="diagram-empty" hidden>Add a phrase to see a tree.</p>
-        <ol id="path-steps" class="path-steps" aria-label="Actions in order"></ol>
-        <p id="path-summary" class="subtle" role="status"></p>
       </div>
       <div class="explanation-grid">
         <article class="panel content-card">

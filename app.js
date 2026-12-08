@@ -218,13 +218,12 @@ function initialize(engine) {
     else renderSettings();
   }
 
-  function gridLabel(short) {
-    if (settings.gridOrder === 'text') return short ? 'A–Z grid' : 'Row → column · A to Z';
-    return short ? 'Used-first grid' : 'Row → column · most used first';
+  function gridOrderLabel() {
+    return settings.gridOrder === 'text' ? 'A to Z' : 'most used first';
   }
 
   function renderComparison(phrase, isGroup) {
-    $('speak-grid-label').textContent = gridLabel(true);
+    $('speak-grid-order').textContent = gridOrderLabel();
     const gridSeconds = phrase ? gridTime(grid, phrase.id, timing()) : null;
     const treeSeconds = phrase ? pathTo(tree, phrase.id)?.time : null;
     $('speak-grid-time').textContent = timeValue(gridSeconds);
@@ -241,32 +240,33 @@ function initialize(engine) {
   function renderSpeak(announce = false) {
     const card = $('choice-card');
     const mode = tree.root ? scan.mode : 'empty';
+    const scanning = mode === 'scan';
     card.dataset.mode = mode;
-    $('page-speak').classList.toggle('scanning', mode === 'scan');
+    $('page-speak').classList.toggle('scanning', scanning);
     const list = $('choice-list');
     const choice = $('choice-text');
     let choices = [];
     let detail;
     let state;
     let action;
-    let label = 'Current choice';
+    let label = 'Phrase preview';
     if (mode === 'empty') {
       choice.textContent = 'No phrases yet';
       detail = 'Add a phrase in My phrases to start scanning.';
       state = 'Empty phrase list';
       action = 'Start scanning';
-    } else if (mode === 'scan') {
+    } else if (scanning) {
       choices = leaves(scan.node.press).sort((a, b) => b.weight - a.weight);
-      state = 'Step ' + scan.depth + ' · Press or wait';
       action = 'Choose highlighted';
       const other = leaves(scan.node.wait);
-      detail = other.length === 1 ? 'Wait to reach “' + other[0].text + '”' : 'Wait to take the lower group (' + other.length + ' phrases).';
+      detail = other.length === 1 ? 'Wait for “' + other[0].text + '”' : 'Wait to see the other ' + other.length + ' phrases';
       label = choices.length === 1 ? 'Current choice' : 'Highlighted group';
     } else if (mode === 'result') {
       choices = [itemById(scan.item.id) ?? scan.item];
       state = 'Phrase selected';
       detail = 'Press again to start a new selection.';
       action = tree.root.type === 'leaf' ? 'Speak again' : 'Scan again';
+      label = 'Current choice';
     } else {
       choices = [samplePhrase()];
       state = tree.root.type === 'leaf' ? 'Ready to speak' : 'Ready to scan';
@@ -274,11 +274,15 @@ function initialize(engine) {
       action = tree.root.type === 'leaf' ? 'Speak phrase' : 'Start scanning';
     }
     $('choice-label').textContent = label;
-    $('choice-state').textContent = state;
-    $('choice-detail').textContent = detail;
+    $('choice-state').textContent = state ?? '';
+    $('choice-state').hidden = scanning;
+    $('scan-guidance').hidden = !scanning;
+    $('choice-detail').hidden = scanning;
+    $(scanning ? 'choice-wait' : 'choice-detail').textContent = detail;
     $('switch-label').textContent = action;
     $('switch-button').disabled = mode === 'empty';
-    $('stop-scan').hidden = mode !== 'scan';
+    $('switch-start-hint').hidden = mode !== 'ready' || tree.root.type === 'leaf';
+    $('stop-scan').hidden = !scanning;
     const isGroup = choices.length > 1;
     list.hidden = !isGroup;
     choice.hidden = isGroup;
@@ -289,11 +293,12 @@ function initialize(engine) {
     renderComparison(comparisonPhrase, isGroup);
     $('speak-intro').textContent = tree.root?.type === 'leaf'
       ? 'Press your switch once to say the phrase.'
-      : 'Press once to start scanning. Then press when your phrase is highlighted.';
+      : 'Press when your phrase is highlighted.';
     if (announce) {
-      $('scan-announcement').textContent = [state, ...choices.map((item) => item.text), detail].join('. ');
+      const phrases = choices.map((item) => item.text);
+      const announcement = scanning ? [$('choice-press').textContent, detail, ...phrases] : [state, ...phrases, detail];
+      $('scan-announcement').textContent = announcement.join('. ');
     }
-    if (mode !== 'scan') $('dwell-track').hidden = true;
   }
 
   function stopScan(announce = true) {
@@ -311,7 +316,6 @@ function initialize(engine) {
     const track = $('dwell-track');
     track.style.setProperty('--dwell', settings.dwell + 's');
     track.replaceChildren(element('span'));
-    track.hidden = false;
     function checkDeadline() {
       if (scan.mode !== 'scan' || scan.deadline !== deadline) return;
       const remaining = deadline - performance.now();
@@ -324,7 +328,7 @@ function initialize(engine) {
     checkDeadline();
   }
 
-  function enterNode(node, depth) {
+  function enterNode(node) {
     clearTimeout(scanTimer);
     if (node.type === 'leaf') {
       lastSelected = node.id;
@@ -334,13 +338,13 @@ function initialize(engine) {
       speakText(node.text, 'speech-message', () => countSpeech(node.id));
       return;
     }
-    scan = { mode: 'scan', node, depth, deadline: performance.now() + settings.dwell * 1000 };
+    scan = { mode: 'scan', node, deadline: performance.now() + settings.dwell * 1000 };
     renderSpeak(true);
     startDwell();
   }
 
   function advanceScan(step) {
-    enterNode(scan.node[step], scan.depth + 1);
+    enterNode(scan.node[step]);
   }
 
   function useSwitch() {
@@ -350,7 +354,7 @@ function initialize(engine) {
       if (performance.now() >= scan.deadline) advanceScan('wait');
       else advanceScan('press');
     } else {
-      enterNode(tree.root, 1);
+      enterNode(tree.root);
     }
   }
 
@@ -464,7 +468,7 @@ function initialize(engine) {
     if (race) cancelAnimationFrame(race.frame);
     fillSelect($('race-target'), raceTarget);
     $('grid-order').value = settings.gridOrder;
-    $('grid-subtitle').textContent = gridLabel(false);
+    $('grid-subtitle').textContent = 'Row → column · ' + gridOrderLabel();
     const target = itemById(raceTarget);
     race = { target, plan: target && buildRacePlans(target), mode: 'ready', elapsed: 0, visual: {} };
     const rows = grid.rows.map((row) => {
@@ -498,15 +502,14 @@ function initialize(engine) {
     $('race-play-label').textContent = labels[race.mode];
     $('race-play-icon').setAttribute('href', race.mode === 'running' ? '#i-pause' : '#i-play');
     if (!race.target) $('race-summary').textContent = 'Add a phrase in My phrases to run the race.';
-    else if (race.mode !== 'done') $('race-summary').textContent = race.mode === 'paused'
-      ? 'Race paused.'
-      : 'Both scans follow the correct route automatically. Times end when the phrase is selected.';
+    else if (race.mode === 'ready') $('race-summary').textContent = 'Both scans follow the correct route automatically. Times end when the phrase is selected.';
     else {
       const delta = race.plan.gridTime - race.plan.treeTime;
+      const finish = race.mode === 'done' ? ' finished ' : ' finishes ';
       const result = Math.abs(delta) < 0.05
-        ? 'Both scans finished at the same time.'
-        : (delta > 0 ? 'Tree' : 'Grid') + ' finished ' + timeValue(Math.abs(delta)) + ' sooner.';
-      $('race-summary').textContent = result + ' Grid ' + timeValue(race.plan.gridTime) + ' · Tree ' + timeValue(race.plan.treeTime) + '.';
+        ? 'Same time'
+        : (delta > 0 ? 'Tree' : 'Grid') + finish + timeValue(Math.abs(delta)) + ' sooner';
+      $('race-summary').textContent = '“' + race.target.text + '” · ' + result + (race.mode === 'paused' ? ' · Race paused' : '');
     }
   }
 
@@ -515,11 +518,14 @@ function initialize(engine) {
     box.classList.toggle('active-option', action === 'press');
     box.classList.toggle('selected-option', selected);
     const head = element('div', 'race-option-heading');
-    const phrases = leaves(node).sort((a, b) => b.weight - a.weight);
     head.append(element('strong', '', label));
-    if (!selected) head.append(element('small', '', phrases.length + (phrases.length === 1 ? ' phrase' : ' phrases')));
-    const examples = phrases.slice(0, 4).map((item) => item.text).join(' · ');
-    box.append(head, element('p', '', phrases.length > 4 ? examples + ' · …' : examples));
+    box.append(head);
+    if (!selected) {
+      const phrases = leaves(node).sort((a, b) => b.weight - a.weight);
+      head.append(element('small', '', phrases.length + (phrases.length === 1 ? ' phrase' : ' phrases')));
+      const examples = phrases.slice(0, 4).map((item) => item.text).join(' · ');
+      box.append(element('p', '', phrases.length > 4 ? examples + ' · …' : examples));
+    }
     return box;
   }
 
@@ -575,11 +581,12 @@ function initialize(engine) {
         else stepMarker.removeAttribute('aria-current');
       }
       const deck = $('race-tree');
+      const selected = 'Selected “' + target.text + '”';
       $('tree-status').dataset.done = String(treeDone);
-      $('tree-state').textContent = treeDone ? 'Selected “' + target.text + '”' : active
+      $('tree-state').textContent = treeDone ? selected : active
         ? 'Step ' + (treeIndex + 1) + ' of ' + plan.treeSteps.length + ' · ' + (step.action === 'press' ? 'Press upper group' : 'Wait for lower group')
         : 'Ready at the root';
-      if (treeDone || !step) deck.replaceChildren(branchOption(target, treeDone ? 'Phrase selected' : 'Only phrase', '', treeDone));
+      if (treeDone || !step) deck.replaceChildren(branchOption(target, treeDone ? selected : 'Only phrase', '', treeDone));
       else deck.replaceChildren(
         branchOption(step.node.press, 'Press · Upper group', 'press'),
         branchOption(step.node.wait, 'Wait · Lower group', ''),
@@ -744,7 +751,6 @@ function initialize(engine) {
     }
 
     const route = pathTo(tree, item.id);
-    const targetPath = route.path.join('/');
     const nodes = [];
     const edges = [];
     let offset = 0;
@@ -752,23 +758,23 @@ function initialize(engine) {
     const spacing = 29;
     const xMargin = 38;
 
-    function layout(node, depth, path, selected) {
+    function layout(node, depth, selected) {
       deepest = Math.max(deepest, depth);
       const y = 24 + depth * 49;
       let x;
       if (node.type === 'leaf') {
         x = xMargin + offset++ * spacing;
       } else {
-        const left = layout(node.press, depth + 1, path + 'press/', selected && route.path[depth] === 'press');
-        const right = layout(node.wait, depth + 1, path + 'wait/', selected && route.path[depth] === 'wait');
+        const left = layout(node.press, depth + 1, selected && route.path[depth] === 'press');
+        const right = layout(node.wait, depth + 1, selected && route.path[depth] === 'wait');
         x = (left.x + right.x) / 2;
         edges.push({ x, y, child: left, action: 'press' }, { x, y, child: right, action: 'wait' });
       }
-      const pos = { x, y, path, node, selected };
+      const pos = { x, y, node, selected };
       nodes.push(pos);
       return pos;
     }
-    layout(tree.root, 0, '', true);
+    layout(tree.root, 0, true);
 
     const ns = 'http://www.w3.org/2000/svg';
     function draw(tag, attributes, text) {
@@ -777,11 +783,6 @@ function initialize(engine) {
       if (text !== undefined) shape.textContent = text;
       return shape;
     }
-    const width = xMargin * 2 + (offset - 1) * spacing;
-    const height = 48 + deepest * 49;
-    diagram.setAttribute('width', width);
-    diagram.setAttribute('height', height);
-    diagram.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     diagram.replaceChildren(draw('title', { id: 'diagram-title' }, 'Phrase tree, path to ' + item.text + ': ' + (route.path.join(', ') || 'already at the only leaf')));
     const labels = [];
     edges.sort((a, b) => Number(a.child.selected) - Number(b.child.selected));
@@ -793,8 +794,8 @@ function initialize(engine) {
         d: 'M ' + x + ' ' + y + ' C ' + x + ' ' + middle + ' ' + child.x + ' ' + middle + ' ' + child.x + ' ' + child.y,
       }));
       if (child.selected) labels.push(draw('text', {
-        class: 'tree-edge-label', x: (x + child.x) / 2 + 6, y: middle - 4,
-      }, action === 'press' ? 'P' : 'W'));
+        class: 'tree-edge-label', x: (x + child.x) / 2, y: middle + 3, 'text-anchor': 'middle',
+      }, action === 'press' ? 'Press' : 'Wait'));
     }
     for (const { x, y, node, selected } of nodes) {
       const isTarget = node.type === 'leaf' && node.id === item.id;
@@ -804,8 +805,19 @@ function initialize(engine) {
     }
     diagram.append(...labels);
     const target = nodes.find((node) => node.selected && node.node.type === 'leaf');
+    const labelX = target.x + 12;
+    const targetLabel = draw('text', { class: 'tree-target-label', x: labelX, y: target.y + 17 }, item.text);
+    diagram.append(targetLabel);
+    const labelEnd = Math.ceil(labelX + targetLabel.getComputedTextLength()) + 12;
+    const width = Math.max(xMargin * 2 + (offset - 1) * spacing, labelEnd);
+    const height = 48 + deepest * 49;
+    diagram.setAttribute('width', width);
+    diagram.setAttribute('height', height);
+    diagram.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     const viewport = $('diagram-scroll');
-    viewport.scrollLeft = Math.max(0, target.x - viewport.clientWidth * .5);
+    const centerTarget = target.x - viewport.clientWidth * .5;
+    const revealLabel = Math.min(target.x - 12, labelEnd - viewport.clientWidth);
+    viewport.scrollLeft = Math.max(0, centerTarget, revealLabel);
     viewport.scrollTop = 0;
 
     let presses = 0;
@@ -814,7 +826,7 @@ function initialize(engine) {
       presses += Number(isPress);
       return element('li', action, (isPress ? 'Press' : 'Wait') + ' ' + timeValue(isPress ? settings.react : settings.dwell));
     }));
-    $('path-summary').textContent = targetPath
+    $('path-summary').textContent = route.path.length
       ? presses + (presses === 1 ? ' press' : ' presses') + ' · ' + (route.path.length - presses)
         + (route.path.length - presses === 1 ? ' wait' : ' waits') + ' · ' + timeValue(route.time) + ' to select “' + item.text + '”'
       : '“' + item.text + '” is the only phrase. The tree has no scanning steps.';
