@@ -55,7 +55,7 @@ See [llms.txt](llms.txt) for the browser API, JSON format and `#phrases=` URL im
 
 ## How it was made
 
-Built solo for the BUILD 4 ALL student hackathon (December 2026). AI coding assistants (Claude by Anthropic and Codex by OpenAI) helped with ideas, code, tests and text. The design choices, the fairness of the comparison, the tests and the research citations were reviewed and checked by hand. The scanning idea builds on published research (see Research above); this project does not claim to have invented it.
+Built solo for the BUILD 4 ALL student hackathon (December 2026). AI coding assistants (Claude by Anthropic and Codex by OpenAI) helped with ideas, code, tests and text. The comparison baseline, the engine, the accessibility and the research citations were checked with automated tests, an exhaustive search on small trees, axe-core scans and lookups of the cited papers. The scanning idea builds on published research (see Research above); this project does not claim to have invented it.
 
 Say Sooner is a communication prototype, not a medical device.
 
