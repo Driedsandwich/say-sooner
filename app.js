@@ -477,7 +477,7 @@ function initialize(engine) {
         const cell = element('span', 'grid-cell', item.text);
         if (item.id === target?.id) {
           cell.classList.add('target-cell');
-          cell.setAttribute('aria-label', item.text + ', target');
+          cell.append(element('span', 'sr-only', ', target'));
         }
         rowElement.append(cell);
       }
