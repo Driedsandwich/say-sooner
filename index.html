@@ -32,7 +32,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <button class="wordmark" type="button" data-page="speak" aria-label="Speak home">
+      <button class="wordmark" type="button" data-page="speak" aria-label="Say Sooner, Speak page">
         <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg></span>
         <span>Say Sooner</span>
       </button>
@@ -129,7 +129,7 @@
           </div>
           <div class="lane-progress" aria-hidden="true"><span id="grid-progress"></span></div>
           <p class="lane-status" id="grid-status"><span class="status-dot"></span><span id="grid-state">Ready to scan rows</span></p>
-          <div id="race-grid" class="race-grid" aria-label="Phrase grid"></div>
+          <div id="race-grid" class="race-grid" role="group" aria-label="Phrase grid"></div>
           <div class="lane-footer"><span>Estimated selection time</span><strong id="grid-finish">—</strong></div>
         </section>
         <section class="race-lane tree-lane panel" aria-labelledby="tree-heading">
@@ -183,7 +183,7 @@
       <div class="panel diagram-panel">
         <div class="diagram-controls">
           <label class="field grow" for="diagram-target"><span>Show path to</span><select id="diagram-target"></select></label>
-          <div class="diagram-legend" aria-label="Branch costs"><span class="legend-press" id="legend-press"></span><span class="legend-wait" id="legend-wait"></span></div>
+          <div class="diagram-legend" role="group" aria-label="Branch costs"><span class="legend-press" id="legend-press"></span><span class="legend-wait" id="legend-wait"></span></div>
         </div>
         <ol id="path-steps" class="path-steps" aria-label="Actions in order"></ol>
         <p id="path-summary" class="subtle" role="status"></p>
