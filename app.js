@@ -24,6 +24,8 @@ function initialize(engine) {
   let tree;
   let grid;
   let importedJSON = null;
+  let phraseListVersion = 0;
+  let savedText;
   let currentPage = 'speak';
   let raceTarget;
   let diagramTarget;
@@ -34,7 +36,9 @@ function initialize(engine) {
   let utterance;
   let scan = { mode: 'ready' };
   let scanTimer;
+  let heldPress;
   let race;
+  const pendingEdits = new Set();
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -105,7 +109,6 @@ function initialize(engine) {
   }
 
   function restoreLocal() {
-    let savedText;
     try {
       savedText = localStorage.getItem(storageKey);
     } catch {
@@ -145,19 +148,30 @@ function initialize(engine) {
     }
   }
 
-  function persist() {
+  function storageIsCurrent() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ items, settings, treeJSON: importedJSON }));
+      return localStorage.getItem(storageKey) === savedText;
+    } catch {
+      return false;
+    }
+  }
+
+  function persist(onlyIfCurrent = false) {
+    try {
+      if (onlyIfCurrent && !storageIsCurrent()) return;
+      const next = JSON.stringify({ items, settings, treeJSON: importedJSON });
+      localStorage.setItem(storageKey, next);
+      savedText = next;
     } catch {
       notice('storage-message', 'Browser storage is unavailable. Changes last until this page is closed.');
     }
   }
 
-  function replacePhrases(nextItems, nextTree, json = null) {
+  function replacePhrases(nextItems, nextTree, json = null, onlyIfCurrent = false) {
     items = nextItems;
     importedJSON = json;
     rebuild(nextTree);
-    persist();
+    persist(onlyIfCurrent);
   }
 
   function readPhraseLink() {
@@ -170,6 +184,7 @@ function initialize(engine) {
         ? { id: 'link-' + (index + 1), text: item, weight: 1 }
         : { ...item, id: item?.id ?? 'link-' + (index + 1), weight: item?.weight ?? 1 });
       const nextTree = makeTree(nextItems);
+      phraseListVersion++;
       stopScan(false);
       replacePhrases(nextItems, nextTree);
       notice('app-message', 'Phrases loaded from this link.');
@@ -318,6 +333,10 @@ function initialize(engine) {
     track.replaceChildren(element('span'));
     function checkDeadline() {
       if (scan.mode !== 'scan' || scan.deadline !== deadline) return;
+      if (heldPress?.scan === scan) {
+        heldPress.resume = checkDeadline;
+        return;
+      }
       const remaining = deadline - performance.now();
       if (remaining > 0) {
         scanTimer = setTimeout(checkDeadline, Math.min(remaining, 2_147_483_647));
@@ -347,11 +366,17 @@ function initialize(engine) {
     enterNode(scan.node[step]);
   }
 
-  function useSwitch() {
+  function useSwitch(event) {
     if (!tree.root) return;
+    const press = event.type === 'click' && heldPress;
+    if (press) {
+      if (press.control === $('stop-scan')) return;
+      heldPress = undefined;
+      if (press.scan !== scan) return;
+    }
     notice('speech-message', '');
     if (scan.mode === 'scan') {
-      if (performance.now() >= scan.deadline) advanceScan('wait');
+      if (!press && performance.now() >= scan.deadline) advanceScan('wait');
       else advanceScan('press');
     } else {
       enterNode(tree.root);
@@ -362,7 +387,7 @@ function initialize(engine) {
     const item = itemById(id);
     if (!item) return;
     const updated = items.map((entry) => entry.id === id ? { ...entry, weight: entry.weight + 1 } : entry);
-    replacePhrases(updated, makeTree(updated));
+    replacePhrases(updated, makeTree(updated), null, true);
     // A new scan may already be underway. Its current path keeps the same tree.
     if (currentPage === 'speak' && scan.mode !== 'scan') renderSpeak();
     if (currentPage === 'phrases') {
@@ -586,7 +611,7 @@ function initialize(engine) {
       $('tree-state').textContent = treeDone ? selected : active
         ? 'Step ' + (treeIndex + 1) + ' of ' + plan.treeSteps.length + ' · ' + (step.action === 'press' ? 'Press upper group' : 'Wait for lower group')
         : 'Ready at the root';
-      if (treeDone || !step) deck.replaceChildren(branchOption(target, treeDone ? selected : 'Only phrase', '', treeDone));
+      if (treeDone || !step) deck.replaceChildren(branchOption(tree.root, treeDone ? selected : 'Only phrase', '', treeDone));
       else deck.replaceChildren(
         branchOption(step.node.press, 'Press · Upper group', 'press'),
         branchOption(step.node.wait, 'Wait · Lower group', ''),
@@ -639,6 +664,7 @@ function initialize(engine) {
   }
 
   function rowInput(type, value, label, commit) {
+    const version = phraseListVersion;
     const input = element('input');
     input.type = type;
     input.value = value;
@@ -648,6 +674,8 @@ function initialize(engine) {
     let pending;
     function apply() {
       clearTimeout(pending);
+      pendingEdits.delete(apply);
+      if (version !== phraseListVersion) return;
       const next = type === 'number' ? input.valueAsNumber : input.value.trim();
       const valid = type === 'number' ? positive(next) : Boolean(next);
       input.setCustomValidity(valid ? '' : type === 'number' ? 'Enter a frequency greater than zero.' : 'Enter a phrase.');
@@ -657,6 +685,7 @@ function initialize(engine) {
     input.addEventListener('input', () => {
       input.setCustomValidity('');
       clearTimeout(pending);
+      pendingEdits.add(apply);
       pending = setTimeout(apply, 240);
     });
     input.addEventListener('change', () => {
@@ -678,6 +707,7 @@ function initialize(engine) {
     const updated = items.map((entry) => entry.id === id ? { ...entry, [key]: next } : entry);
     replacePhrases(updated, makeTree(updated));
     if (key === 'text') {
+      if (scan.mode === 'result' && scan.item.id === id) stopScan(false);
       const index = items.findIndex((entry) => entry.id === id);
       $('phrase-rows').children[index]?.querySelector('button').setAttribute('aria-label', 'Remove phrase ' + (index + 1) + ': ' + next);
     }
@@ -843,8 +873,7 @@ function initialize(engine) {
     refreshVoices();
   }
 
-  function updateTiming(event, key) {
-    const field = event.currentTarget;
+  function updateTiming(field, key) {
     const value = field.valueAsNumber;
     field.setCustomValidity(positive(value) ? '' : 'Enter a time greater than zero.');
     if (!field.reportValidity() || value === settings[key]) return;
@@ -882,6 +911,7 @@ function initialize(engine) {
       settings.dwell = restored.dwell;
       settings.react = restored.react;
       lastSelected = undefined;
+      phraseListVersion++;
       stopScan(false);
       replacePhrases(restoredItems, restored, json);
       renderSettings();
@@ -900,10 +930,34 @@ function initialize(engine) {
     $('about-heading').focus();
     $('about').scrollIntoView({ block: 'center' });
   });
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0 || scan.mode !== 'scan' || performance.now() >= scan.deadline) return;
+    if (!(event.target instanceof Element)) return;
+    const control = event.target.closest(nativeControl);
+    if (control && control !== $('switch-button') && control !== $('stop-scan')) return;
+    heldPress = { scan, control, id: event.pointerId, resume: undefined };
+  });
+  function releasePress(event) {
+    const press = heldPress;
+    if (!press || (event.type !== 'blur' && event.pointerId !== press.id)) return;
+    // A native click follows pointerup. Otherwise resume the original deadline.
+    setTimeout(() => {
+      if (heldPress !== press) return;
+      heldPress = undefined;
+      if (scan === press.scan) press.resume?.();
+    }, 0);
+  }
+  document.addEventListener('pointerup', releasePress);
+  document.addEventListener('pointercancel', releasePress);
+  window.addEventListener('blur', releasePress);
   $('switch-button').addEventListener('click', useSwitch);
-  $('stop-scan').addEventListener('click', () => stopScan());
+  $('stop-scan').addEventListener('click', () => {
+    const press = heldPress;
+    heldPress = undefined;
+    if (!press || press.scan === scan) stopScan();
+  });
   document.addEventListener('click', (event) => {
-    if (currentPage === 'speak' && !event.defaultPrevented && !event.target.closest(nativeControl)) useSwitch();
+    if (currentPage === 'speak' && !event.defaultPrevented && !event.target.closest(nativeControl)) useSwitch(event);
   });
   document.addEventListener('keydown', (event) => {
     if (currentPage !== 'speak' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -913,13 +967,28 @@ function initialize(engine) {
     }
     if (event.key !== ' ' && event.key !== 'Enter') return;
     const control = event.target.closest(nativeControl);
+    if (control === $('stop-scan')) {
+      event.preventDefault();
+      if (!event.repeat) stopScan();
+      return;
+    }
     if (control && control !== $('switch-button')) return;
     event.preventDefault();
-    if (!event.repeat) useSwitch();
+    if (!event.repeat) useSwitch(event);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && scan.mode === 'scan') stopScan(false);
     if (document.hidden) pauseRace();
+  });
+  window.addEventListener('pagehide', () => {
+    if (!storageIsCurrent()) return;
+    for (const apply of pendingEdits) apply();
+    if (currentPage === 'settings') {
+      for (const key of ['dwell', 'react']) {
+        const field = $('setting-' + key);
+        if (field instanceof HTMLInputElement && positive(field.valueAsNumber)) updateTiming(field, key);
+      }
+    }
   });
   window.addEventListener('hashchange', () => {
     if (readPhraseLink()) renderPage();
@@ -945,8 +1014,8 @@ function initialize(engine) {
     $(id).addEventListener('input', (event) => event.currentTarget.setCustomValidity(''));
   }
 
-  $('setting-dwell').addEventListener('change', (event) => updateTiming(event, 'dwell'));
-  $('setting-react').addEventListener('change', (event) => updateTiming(event, 'react'));
+  $('setting-dwell').addEventListener('change', (event) => updateTiming(event.currentTarget, 'dwell'));
+  $('setting-react').addEventListener('change', (event) => updateTiming(event.currentTarget, 'react'));
   $('setting-rate').addEventListener('input', (event) => {
     settings.rate = event.currentTarget.valueAsNumber;
     $('rate-value').textContent = settings.rate.toFixed(1) + '×';
